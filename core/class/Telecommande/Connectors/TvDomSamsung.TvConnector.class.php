@@ -35,9 +35,9 @@ class TvConnector
         
         Logger::debug('before send  ', $_tvParametres->toString());
         if ($_key == 'KEY_POWER')
-            $communicationStatus = $_tv->sendKey($_key, 0.5);
+            $communicationStatus = $_tv->sendKey($_key, 5);
         else
-            $communicationStatus = $_tv->sendKey($_key, 1);
+            $communicationStatus = $_tv->sendKey($_key, 5);
         Logger::debug('commStatus after send  ', $communicationStatus->toString());
         //
         // ne concerne pas le modèle LEGACY qui n'envoie jamais KEY_POWER, mais KEY_POWEROFF

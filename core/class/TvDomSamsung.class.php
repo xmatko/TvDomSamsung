@@ -415,11 +415,20 @@ class TvDomSamsungCmd extends cmd {
 					$this->sendKey ( 'KEY_MUTE' );
 					break;
 				
+				case 'on' :
+				    // KEY_POWER is a toggle: do nothing if the TV is already on
+				    if ($this->getPowerState() === 'on') break;
+				    $this->sendKey ( 'KEY_POWER' );
+				    break;
+
 				case 'on_off' :
 				    $this->sendKey ( 'KEY_POWER' );
 				    break;
 				
 				case 'off' :
+				    // KEY_POWER is a toggle: do nothing if the TV says it is not on
+				    $_state = $this->getPowerState();
+				    if ($_state !== null && $_state !== 'on') break;
 				    // disable WOL and send KEY_POWER !!!
 				    $tvParameters = $this->getTvParametres();
 				    $tvParameters->setWolOff();
@@ -432,7 +441,7 @@ class TvDomSamsungCmd extends cmd {
 					break;
 					
 				case 'sendkey' :  // série de commandes, fonction utilisée depuis scénario ou ajax
-				    Logger::debug (  __ ( 'eqLogic.cmd -> Commande sendkey touche(s):', __FILE__ ), $_options['slider'] );
+				    Logger::debug (  __ ( 'eqLogic.cmd -> Commande sendkey touche(s):', __FILE__ ), $_options['slider'] ?? '' );
 				    if(isset($_options['slider'])) {
 				        $this->sendCmdsAsString($_options['slider']);
 				    } else {
@@ -458,6 +467,22 @@ class TvDomSamsungCmd extends cmd {
 	    return $this->getEqLogic()->getTvParametres();
 	}
 	
+	/**
+	 * PowerState reported by a Tizen TV ('on', 'standby'), null if unknown
+	 */
+	private function getPowerState()
+	{
+	    $_tv = $this->getTvParametres();
+	    if ($_tv->isLegacyTv()) return null;
+
+	    $_url = ($_tv->isSSLEncoded() ? 'https' : 'http') . '://' . $_tv->getRemoteIP() . ':' . $_tv->getRemotePort() . '/api/v2/';
+	    $_ctx = stream_context_create(array('http' => array('timeout' => 3), 'ssl' => array('verify_peer' => false, 'verify_peer_name' => false)));
+	    $_info = json_decode((string) @file_get_contents($_url, false, $_ctx), true);
+	    $_state = $_info['device']['PowerState'] ?? null;
+	    Logger::debug('PowerState ->', (string) $_state);
+	    return $_state;
+	}
+
 	private function checkKeyString($_str)
 	{
 	    if($_str === '') {
@@ -489,8 +514,8 @@ class TvDomSamsungCmd extends cmd {
     
 	    $_count                = 0;
 	    
-	    $_interval_pause     = $this->getEqLogic()->getConfiguration ( 'scenario_tps_pause' ) * 1000;
-	    $_interval_pause_num = $this->getEqLogic()->getConfiguration ( 'scenario_tps_pause_num' ) * 1000;
+	    $_interval_pause     = (int) ((float) $this->getEqLogic()->getConfiguration ( 'scenario_tps_pause' ) * 1000);
+	    $_interval_pause_num = (int) ((float) $this->getEqLogic()->getConfiguration ( 'scenario_tps_pause_num' ) * 1000);
 	    $_keys                 = explode ('|', strtoupper($_str));
 	    
 	    Logger::debug ( 'sendCmdsAsString  -> ', $_str  . ' latence ms ' . $_interval_pause . ' latence (num) ms ' . $_interval_pause_num);

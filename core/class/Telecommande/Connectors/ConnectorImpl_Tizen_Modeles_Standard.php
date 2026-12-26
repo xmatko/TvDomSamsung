@@ -47,6 +47,8 @@ class ConnectorImpl_Tizen_Modeles_Standard implements IConnector
     public function authenticate()
     {
         Logger::debug('authenticate', 'not implemented for tizen models');
+        // Tizen: pairing happens on the first key sent; callers expect a status object
+        return new CommunicationStatus(true, null, 'auth', 'not required for tizen models');
     }
 
     public function getTvModele()
